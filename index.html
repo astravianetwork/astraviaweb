@@ -114,24 +114,26 @@ const $ = id => document.getElementById(id);
   $(id).closest("button").dataset.copy = value;
 });
 
-// Dua layanan pengecek: kalau yang pertama gagal atau bilang offline, coba yang kedua
+// Alamat Java. Kalau port Java bukan 25565, tulis seperti "play.astraviamc.my.id:25585"
+const JAVA = "play.astraviamc.my.id";
+
+// Cek Java dan Bedrock sekaligus: salah satu online berarti server online
 const APIS = [
+  `https://api.mcstatus.io/v2/status/java/${JAVA}`,
+  `https://api.mcsrvstat.us/3/${JAVA}`,
   `https://api.mcstatus.io/v2/status/bedrock/${IP}:${PORT}`,
   `https://api.mcsrvstat.us/bedrock/3/${IP}:${PORT}`
 ];
 
 async function getStatus() {
-  let result;
-  for (const url of APIS) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      result = await res.json();
-      if (result.online) break;
-    } catch {}
-  }
-  if (!result) throw new Error("gagal");
-  return result;
+  const results = await Promise.allSettled(APIS.map(async url => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }));
+  const data = results.filter(r => r.status === "fulfilled").map(r => r.value);
+  if (!data.length) throw new Error("gagal");
+  return data.find(d => d.online) || data[0];
 }
 
 async function checkServer() {
