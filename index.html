@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Astravia Network </title>
+<title>Astravia Network</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -103,7 +103,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
       <i class="fas fa-basket-shopping"></i><span class="info"><b>Store</b><span>Segera hadir</span></span></div>
   </nav>
 </main>
-<footer>© <span id="year">2026-2027</span> ASTRAVIA Network</footer>
+<footer>© 2026-2027 ASTRAVIA Network</footer>
 
 <script>
 // Ubah alamat server di sini
@@ -113,13 +113,30 @@ const $ = id => document.getElementById(id);
   $(id).textContent = value;
   $(id).closest("button").dataset.copy = value;
 });
-$("year").textContent = new Date().getFullYear();
+
+// Dua layanan pengecek: kalau yang pertama gagal atau bilang offline, coba yang kedua
+const APIS = [
+  `https://api.mcstatus.io/v2/status/bedrock/${IP}:${PORT}`,
+  `https://api.mcsrvstat.us/bedrock/3/${IP}:${PORT}`
+];
+
+async function getStatus() {
+  let result;
+  for (const url of APIS) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      result = await res.json();
+      if (result.online) break;
+    } catch {}
+  }
+  if (!result) throw new Error("gagal");
+  return result;
+}
 
 async function checkServer() {
   try {
-    const res = await fetch(`https://api.mcsrvstat.us/bedrock/3/${IP}:${PORT}`);
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
+    const data = await getStatus();
     const online = data.online;
     const now = data.players?.online ?? 0, max = data.players?.max ?? 0;
     $("server").className = "server " + (online ? "online" : "offline");
